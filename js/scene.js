@@ -1,0 +1,156 @@
+import {add, advanceTime} from './state.js';
+import {line, nora, record} from './dialogue.js';
+import {box, btn, closeDialog, dialog, image, node, p, row, title} from './ui.js';
+import {openMail} from './evidence.js';
+
+export const locations = {L01:'Рабочее место',L02:'Редакция',L03:'Кухня'};
+const art = {L01:'desk',L02:'common',L03:'kitchen'};
+
+export function scene(game) {
+  const {state} = game;
+  const intro = !state.flags.warningRead;
+  const location = intro ? 'L01' : state.location;
+  const actions = sceneActions(game,location);
+  const primary = !state.flags.introRead ? btn('Открыть новое письмо', () => openMail(game), {class:'primary'})
+    : !state.flags.wardCalled ? btn('Взять телефон', () => phone(game), {class:'primary'})
+    : btn('Прочитать предупреждение', () => game.openEvidence('U06'), {class:'primary'});
+  const sky = node('div',{class:'scene-art'},
+    image('locations/' + art[location], '', {loading:'eager',class:'scene-background'}),
+    location === 'L02' && !state.flags.catMoved && image('props/sonya-printer','',{class:'sprite sonya-printer'}),
+    location === 'L03' && state.flags.catMoved && image('props/sonya-bowl','',{class:'sprite sonya-bowl'}),
+    game.settings.hotspots && actions.filter(action => action.point).map(action => btn(action.label,action.click,
+      {class:'hotspot',style:'--x:' + action.point[0] + '%;--y:' + action.point[1] + '%'})));
+  return [title(locations[location], 'Редакция «Пульса» · Рейвенпорт'),
+    !intro && row(Object.entries(locations).map(([id,label]) => btn(label,() => game.visit(id),
+      {'aria-current':id === location ? 'location' : null}))),
+    node('div',{class:'scene-layout'},sky,
+      node('aside',{class:'scene-actions'},
+        intro && box(line('Алекс',!state.flags.introRead ?
+          'Город давно уснул. Редакция — нет. Ещё один запрос без ответа. Ещё один материал, который кому-то очень не нравится.'
+          : state.flags.wardCalled ? 'Ещё одно письмо. Снова без имени.' : 'Марк. Надо позвонить Марку.'),primary),
+        node('h2',{},'Осмотреть'),
+        node('div',{class:'object-list'},actions.map(action => btn(action.label,action.click,{class:'object-button'}))),
+        !intro && p(location === 'L02' && !state.flags.catMoved ? 'Соня спит на принтере поверх бумаг.' :
+          location === 'L03' && state.flags.catMoved ? 'Соня занята кормом у миски.' : '', 'muted')))];
+}
+
+function sceneActions(game,location) {
+  const {state} = game;
+  const action = (label,click,point) => ({label,click,point});
+  const look = (label,text,point) => action(label,() => dialog(label,p(typeof text === 'function' ? text() : text)),point);
+  if (location === 'L01') return [
+    action('Компьютер',() => state.flags.warningRead ? game.go('desktop') :
+      state.flags.wardCalled ? game.openEvidence('U06') : openMail(game),[65,53]),
+    state.flags.introRead && action('Телефон',() => phone(game),[76,70]),
+    look('Записная книжка','Tomorrow Media: дождаться комментария; проверить прежние демонстрации.',[26,73]),
+    look('Окно','Дождь не прекращается. На улице почти никого.',[29,16]),
+    look('Ящик стола','Канцелярия и запасная ручка. Остатки вчерашнего рабочего дня.'),
+    look('Кружка','Кофе давно остыл.',[87,70])
+  ].filter(Boolean);
+  if (location === 'L02') return [
+    action('Нора Чен',() => nora(game),[19,47]),
+    action('Архив «Пульса»',() => dialog('Архив «Пульса»',btn('Исправления и опровержения',() => game.openEvidence('U05'))),[48,26]),
+    !state.flags.catMoved && action('Соня',() => cat(game),[87,36]),
+    action('МФУ и бумаги',() => state.flags.catMoved ? game.openEvidence('U04','physical') : edge(game),[88,62]),
+    look('Старые распечатки','Сводки за прошлую неделю и распечатанный график дежурств.')
+  ].filter(Boolean);
+  return [
+    action('Шкафчик с кормом',() => food(game),[33,64]),
+    action('Миска',() => bowl(game),[85,88]),
+    look('Чайник','Остался на подставке. Вода уже холодная.',[28,35]),
+    look('Часы',() => 'В редакции ' + state.storyTime.slice(11,16) + '.')
+  ];
+}
+
+function phone(game) {
+  const {state} = game;
+  dialog('Телефон',p('Марк Уорд · инспектор','muted'),
+    state.flags.wardCalled && p('Журнал: 23:48 · вызов без ответа'),
+    btn(state.flags.wardCalled ? 'Позвонить ещё раз' : 'Позвонить',() => callWard(game),{class:'primary'}),
+    state.flags.wardCalled && !state.flags.warningRead && btn('Прочитать новое письмо',() => game.openEvidence('U06')));
+}
+
+function callWard(game) {
+  const {state} = game;
+  if (!state.flags.wardCalled) {
+    state.flags.wardCalled = true;
+    add(state.observations,'O01');
+    advanceTime(state,1,'S02');
+    record(state,'ward','Вызов Марку Уорду не принят.');
+    game.refresh();
+  }
+  dialog('Не удалось связаться',line('Алекс','Марк, перезвони. Мне нужно выяснить, откуда у журналистов сведения о происшествии, которого ещё не было.'),
+    !state.flags.warningRead && btn('Открыть новое письмо',() => game.openEvidence('U06'),{class:'primary'}),
+    btn('Вернуться к телефону',() => phone(game)));
+}
+
+function cat(game) {
+  game.state.flags.sawInviteEdge = true;
+  game.save();
+  dialog('Соня',p('Соня приоткрывает один глаз и устраивается ещё удобнее. Под лапой виден угол бумаги.'),
+    row(btn('Осмотреть край бумаги',() => edge(game)),
+      btn('Погладить',() => dialog('Соня',p('Соня мурлычет, так и не сдвинувшись с места.'),btn('Осмотреть край бумаги',() => edge(game)))),
+      btn('Оставить в покое',closeDialog)));
+}
+
+function edge(game) {
+  game.state.flags.sawInviteEdge = true;
+  record(game.state,'invite-edge','Под лапой Сони виден край бумаги с логотипом Tomorrow Media.');
+  game.save();
+  dialog('Бумага под лапой Сони',p('На краю листа виден логотип Tomorrow Media.'),
+    line('Алекс','Отлично. Единственный человек в редакции, который действительно контролирует доступ к документам, — кошка.'),
+    row(btn('Спросить Нору',() => nora(game)),
+      btn('Пойти на кухню',() => {closeDialog(); game.visit('L03');})));
+}
+
+function food(game) {
+  const {state} = game;
+  dialog('Шкафчик с кормом',
+    p(state.flags.catMoved ? 'Корм уже у Сони.' : state.inventory.includes('catfood') ? 'Пакетик в инвентаре.' : 'На полке пакетик кошачьего корма.'),
+    !state.flags.catMoved && !state.inventory.includes('catfood') && btn('Взять пакетик',() => {
+      add(state.inventory,'catfood');
+      record(state,'catfood','Взят пакетик корма для Сони.');
+      game.refresh();
+      dialog('Инвентарь',p('Пакетик корма взят.'),btn('Осмотреть миску',() => bowl(game)));
+    }));
+}
+
+export function bowl(game) {
+  const {state} = game;
+  dialog('Миска',
+    p(state.flags.catMoved ? 'Соня ест корм. Принтер свободен.' : 'Соня обычно приходит сюда на шорох пакетика.'),
+    state.location === 'L03' && state.inventory.includes('catfood') && btn('Использовать корм у миски',() => {
+      state.inventory = state.inventory.filter(item => item !== 'catfood');
+      state.flags.catMoved = true;
+      record(state,'cat-moved','Соня ушла с принтера к миске.');
+      game.refresh();
+      dialog('Миска',p('Соня спрыгнула с принтера и пришла на кухню.'),
+        btn('Вернуться в редакцию',() => {closeDialog();game.visit('L02');}));
+    },{class:'primary'}));
+}
+
+export function desktop(game) {
+  return [title('Рабочий стол','Редакционный компьютер'),
+    node('div',{class:'app-grid'},
+      box(node('h2',{},'Почта'),row(
+        btn('Входящие',() => dialog('Входящие',row(btn('Посмотри, что выйдет завтра',() => openMail(game)),btn('Не игнорируй',() => game.openEvidence('U06')),
+          game.state.flags.inviteDigital && btn('Пересланное приглашение',() => game.openEvidence('U04','digital'))))),
+        btn('Исходящие',() => outgoing(game)))),
+      box(node('h2',{},'Мои материалы'),btn('Папка Tomorrow Media',() =>
+        dialog('Мои материалы / Tomorrow Media',btn('Черновик интервью',() => game.openEvidence('U02'))))),
+      box(node('h2',{},'Внутренний архив'),btn('Исправления и опровержения',() => game.openEvidence('U05'))),
+      box(node('h2',{},'Браузер'),btn('Открыть страницы',() => game.go('browser'))),
+      box(node('h2',{},'RavenNet'),btn('Открыть ленту',() => game.go('social'))),
+      box(node('h2',{},'Блокнот'),btn('Рабочие заметки',() => game.go('journal','notes')))),
+    btn('Вернуться к рабочему месту',() => game.visit('L01'))];
+}
+
+function outgoing(game) {
+  const result = node('div',{'aria-live':'polite'},btn('Запрос комментария',() => game.openEvidence('U03')));
+  const field = node('input',{type:'search',placeholder:'Tomorrow Media',oninput:event => {
+    const query = event.target.value.trim().toLowerCase();
+    result.replaceChildren('tomorrow media запрос комментария'.includes(query)
+      ? btn('Запрос комментария',() => game.openEvidence('U03')) : p('Писем не найдено.'));
+  }});
+  dialog('Исходящие',node('label',{class:'field'},'Фильтр писем',field),result);
+}

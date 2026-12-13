@@ -1,0 +1,215 @@
+import {add, advanceTime, hasPage, savePost} from './state.js';
+import {btn, closeDialog, dialog, image, node, p, prettyTime, row, section, select, title, box, normalize} from './ui.js';
+import {line, record} from './dialogue.js';
+
+const reactions = {
+  U01: 'Нет. Это уже не забавно.',
+  U03: 'Я сам отправил этот абзац. Одиннадцатого декабря.',
+  U04: 'А вот и приглашение, на которое я не собирался отвечать.',
+  U05: 'Надеялся больше никогда не перечитывать это.',
+  U06: 'Они? Кто — они?'
+};
+
+export function openMail(game) {
+  dialog('Посмотри, что выйдет завтра',
+    p('12.12.2026, 23:47 · Отправитель не указан', 'muted'),
+    p(game.content.documents.U01.letter.body),
+    line('Алекс','Отложенная новость? Что они там приготовили?'),
+    btn(game.content.documents.U01.address, () => game.openEvidence('U01','letter'), {class:'primary'}));
+}
+
+export function openEvidence(game, id, source = '') {
+  const {state,content} = game;
+  const known = state.collectedEvidence.includes(id);
+  const permitted = {
+    U01: source === 'letter', U06: state.flags.wardCalled,
+    U02: state.flags.warningRead, U03: state.flags.warningRead, U05: state.flags.warningRead,
+    U04: state.flags.warningRead && ((source === 'digital' && state.flags.sawInviteEdge)
+      || (source === 'physical' && state.flags.catMoved))
+  };
+  if (!known && !permitted[id]) return;
+  if (id === 'U04') {
+    if (source === 'digital') state.flags.inviteDigital = true;
+    if (source === 'physical') state.flags.invitePhysical = true;
+  }
+  if (!known) {
+    add(state.collectedEvidence,id);
+    if (id === 'U01') {
+      state.flags.introRead = true;
+      state.evidenceSnapshots.push(structuredClone(content.documents.U01));
+    }
+    if (id === 'U06') {
+      state.flags.warningRead = true;
+      advanceTime(state,2,'S03');
+    }
+    record(state,'collect-' + id,'В архив добавлен материал «' + content.documents[id].title + '».');
+    game.refresh();
+  } else {
+    game.save();
+  }
+  const doc = id === 'U01'
+    ? state.evidenceSnapshots.find(entry => entry.versionId === 'U01-v2') ?? content.documents.U01
+    : content.documents[id];
+  const historical = id === 'U01' && state.evidenceSnapshots.find(entry => entry.versionId === 'U01-v1' && entry.body.length);
+  const letter = id === 'U01';
+  const displayTitle = letter ? 'Предпросмотр публикации' : doc.title;
+  dialog(displayTitle, documentView(doc),
+    id === 'U04' && (source === 'physical' || (!source && state.flags.invitePhysical)) && p('На распечатке, рукой Алекса: «Не иду. Сначала проверить источники».','paper-note'),
+    id === 'U04' && row(
+      btn('Страница презентации', () => goBrowser(game,'A01')),
+      btn('Публичный каталог', () => goBrowser(game,'O03'))
+    ),
+    !known && reactions[id] && line('Алекс',reactions[id]),
+    id === 'U06' && !known && [
+      line('Нора','Алекс? Ты там не разговариваешь с монитором опять?'),
+      line('Алекс','В этот раз монитор знает обо мне больше, чем я сам.')
+    ],
+    row(
+      letter && known && btn('Исходное письмо', () => openMail(game)),
+      historical && btn('Историческая копия', () => dialog('Прежняя версия превью', historical.body.map(text => p(text)))),
+      id === 'U06' && btn('Ответить', () => replyWarning(game)),
+      state.flags.warningRead && btn('Сопоставить на доске', () => {
+        if (!state.compared.includes(id)) state.compared = [...state.compared.slice(-1),id];
+        closeDialog(); game.go('board','compare');
+      })
+    ),
+    fragments(game,doc));
+}
+
+function replyWarning(game) {
+  if (game.state.flags.warningReplied) {
+    dialog('Исходящее сообщение', p('Кто вы? Что вы знаете?'), p('Ответ пока не получен.','muted'));
+    return;
+  }
+  dialog('Черновик ответа',p('Кто вы? Что вы знаете?'),
+    btn('Отправить внутри игры', () => {
+      game.state.flags.warningReplied = true;
+      record(game.state,'anonymous-reply','Отправлен ответ на предупреждение. Ответ пока не получен.');
+      game.save();
+      replyWarning(game);
+    }));
+}
+
+export function documentView(doc) {
+  const isPreview = doc.id === 'U01';
+  return node('article',{class:isPreview ? 'paper preview' : 'paper'},
+    isPreview && p(doc.address,'address'),
+    p(prettyTime(doc.date) + ' · ' + doc.provenance,'metadata'),
+    doc.id === 'U02' && p('Не опубликовано','address'),
+    isPreview ? [
+      p(doc.body[0],'eyebrow'), p(doc.body[1],'status-paper'), p(doc.body[2],'metadata'),
+      node('h3',{},doc.body[3]),
+      image('characters/alex','Алекс Рейн',{class:'preview-portrait'}),
+      doc.body.slice(4).map(text => p(text))
+    ] : doc.messages?.map(message => node('section',{class:'mail-message'},
+      node('h3',{},message.subject),p(prettyTime(message.date),'metadata'),
+      message.body.map(text => p(text)),message.attachment && p('Вложение · ' + message.attachment,'address')))
+      ?? doc.body.map((text,i) => i === 0 && doc.id === 'U04' ? node('h3',{},text) : p(text)));
+}
+
+function fragments(game,doc) {
+  return node('details',{},node('summary',{},'Фрагменты и заметки'),
+    doc.fragments.map(fragment => box(p(fragment.text), btn('Цитировать в блокнот', () => {
+      if (game.state.notes.length >= 100) return;
+      add(game.state.notes,doc.title + ' · «' + fragment.text + '»');
+      game.save();
+      const status = document.getElementById('quote-status');
+      status.textContent = 'Цитата в блокноте.';
+    },{'aria-label':'Цитировать: ' + fragment.text}))),node('p',{id:'quote-status',role:'status'}));
+}
+
+export function goBrowser(game, route) {
+  closeDialog();
+  game.go('browser',route);
+}
+
+export function browse(game, route = '') {
+  const {state, pages, content} = game;
+  const tabs = row(
+    btn('Презентация', () => game.go('browser','A01')),
+    btn('Комплекс «Горизонт»', () => game.go('browser','O02')),
+    btn('Каталог медиаархива', () => game.go('browser','O03')),
+    btn('Закрыть браузер', () => game.go('desktop'))
+  );
+  if (!route) return [title('Браузер'),tabs];
+  const page = pages[route];
+  if (!page) return [title('Браузер'),tabs];
+  const body = [];
+  if (route === 'A01') {
+    if (!state.collectedEvidence.includes('U04')) body.push(p('Анонс готовится.'));
+    else {
+      if (!hasPage(state,'A01')) {
+        state.pageSnapshots.push(structuredClone(page));
+        advanceTime(state,3,'S08');
+        record(state,'see-a01','Сохранена первоначальная версия публичного анонса Tomorrow Media.');
+        game.save();
+      }
+      body.push(p(prettyTime(page.date) + ' · Снимок сохранён','metadata'),page.body.map(text => p(text)),
+        row(btn('Каталог медиаархива',() => game.go('browser','O03')),btn('Обсуждения в RavenNet',() => game.go('social'))));
+    }
+  }
+  if (route === 'O02') {
+    add(state.observations,'O02');
+    record(state,'see-o02','Прочитано объявление о режиме доступа в «Горизонт».');
+    game.save();
+    body.push(p(content.observations.O02));
+  }
+  if (route === 'O03') {
+    const field = node('input',{type:'search',placeholder:'Название проекта',maxlength:'120'});
+    const result = node('div',{'aria-live':'polite'});
+    const find = value => {
+      const term = normalize(value).replace(/[«»"]/g,'');
+      if (term.length > 2 && normalize('Возвращение экспедиции').includes(term)) {
+        const ready = state.collectedEvidence.includes('U04');
+        result.replaceChildren(p('Возвращение экспедиции · Август 2026'),
+          ready ? btn('Открыть карточку коллекции', () => showArchive(game)) : p('Уточни, какой проект связан с делом, по материалам редакции.','metadata'));
+      } else {
+        result.replaceChildren(p('По этому запросу коллекций не найдено.','metadata'));
+      }
+    };
+    body.push(node('form',{class:'actions',onsubmit:event => {event.preventDefault();find(field.value);}},
+      node('label',{class:'field'},'Поиск по каталогу',field),node('button',{type:'submit'},'Найти')),
+      state.collectedEvidence.includes('U04') && btn('Искать «Возвращение экспедиции»',() => {
+        field.value = 'Возвращение экспедиции'; find(field.value);
+      }),result, state.observations.includes('O03') && btn('Карточка из материалов расследования',() => showArchive(game)));
+  }
+  return [title('Браузер'),tabs,node('article',{class:'paper'},p(page.address,'address'),node('h2',{},page.title),body)];
+}
+
+function showArchive(game) {
+  add(game.state.observations,'O03');
+  record(game.state,'see-o03','Найдена карточка «Возвращение экспедиции».');
+  game.refresh();
+  dialog('Возвращение экспедиции',p(game.content.observations.O03),
+    btn('Выбрать следующий шаг', () => {closeDialog(); game.go('decision');},{class:'primary'}));
+}
+
+export function evidenceList(game, filter = 'all') {
+  const {state,content} = game;
+  const entries = [
+    ...state.collectedEvidence.map(id => {
+      const doc = content.documents[id];
+      return {id,label:doc.title,meta:prettyTime(doc.date) + ' · ' + doc.provenance,
+        kind:doc.kind === 'correspondence' ? 'mail' : 'docs',open:() => game.openEvidence(id)};
+    }),
+    ...state.observations.map(id => ({id,label:content.observations[id].split(' · ')[0],kind:'observations',open:() => dialog('Наблюдение',p(content.observations[id]))})),
+    ...state.pageSnapshots.map(page => ({id:page.id,label:page.title,meta:prettyTime(page.date),kind:'docs',
+      open:() => dialog('Снимок страницы',node('article',{class:'paper'},p(page.address,'address'),page.body.map(text => p(text))))})),
+    ...state.socialSnapshots.map(post => ({id:post.versionId,label:post.author.name.split(' · ')[0],meta:prettyTime(post.publishedAt),
+      kind:'social',open:() => game.go('social',{snapshot:post.versionId})}))
+  ];
+  const shown = entries.filter(entry => filter === 'all' || filter === entry.kind);
+  return [title('Архив улик','Глава I'),select('Тип материала',[
+    ['all','Все'],['docs','Документы и страницы'],['mail','Переписка'],['observations','Наблюдения'],['social','RavenNet']
+  ],filter,value => game.go('evidence',value,false)),
+  section('Материалы дела', shown.length ? shown.map(entry => box(btn(entry.label,entry.open),entry.meta && p(entry.meta,'muted')))
+    : p('В этом разделе пока пусто.','muted'))];
+}
+
+export function collectPost(game, post) {
+  const size = game.state.socialSnapshots.length;
+  savePost(game.state,post,game.social.profiles);
+  if (size === game.state.socialSnapshots.length) return;
+  record(game.state,'post-' + post.versionId,'Сохранена публикация @' + post.authorId + ' · ' + prettyTime(post.publishedAt) + '.');
+  game.save();
+}

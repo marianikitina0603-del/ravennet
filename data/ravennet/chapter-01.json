@@ -1,0 +1,218 @@
+{
+  "profiles": {
+    "tomorrow": {
+      "id": "tomorrow",
+      "kind": "Компания",
+      "name": "Tomorrow Media · официальные новости и мероприятия"
+    },
+    "ravenport_today": {
+      "id": "ravenport_today",
+      "kind": "Сообщество",
+      "name": "Рейвенпорт сегодня · городской дайджест"
+    },
+    "tech_raven": {
+      "id": "tech_raven",
+      "kind": "Сообщество",
+      "name": "Технологии Рейвенпорта · обзоры и новости"
+    },
+    "horizon": {
+      "id": "horizon",
+      "kind": "Организация",
+      "name": "Выставочный комплекс «Горизонт» · информация посетителям"
+    },
+    "lina.photo": {
+      "id": "lina.photo",
+      "kind": "Жительница",
+      "name": "Лина · городские фотографии и кофе"
+    },
+    "nighttram": {
+      "id": "nighttram",
+      "kind": "Житель",
+      "name": "Ночной трамвай · городские зарисовки"
+    }
+  },
+  "posts": [
+    {
+      "id": "R01",
+      "versionId": "R01-v1",
+      "chapter": 1,
+      "authorId": "tomorrow",
+      "kind": "original",
+      "publishedAt": "2026-12-12T18:00:00",
+      "editedAt": null,
+      "sourceId": null,
+      "visibility": "public",
+      "availableAfter": "warningRead",
+      "text": "Завтра в выставочном комплексе «Горизонт» состоится закрытая презентация системы «Редактор». На примере независимого наблюдателя покажем возможности технологии. Вход для прессы — по персональным приглашениям. #Редактор #Рейвенпорт",
+      "tags": [
+        "Редактор",
+        "Рейвенпорт"
+      ],
+      "attachments": [],
+      "comments": [
+        {
+          "authorId": "tech_raven",
+          "time": "18:08",
+          "text": "Ждём подробностей после показа."
+        }
+      ]
+    },
+    {
+      "id": "R02",
+      "versionId": "R02-v1",
+      "chapter": 1,
+      "authorId": "ravenport_today",
+      "kind": "repost",
+      "publishedAt": "2026-12-12T18:12:00",
+      "editedAt": null,
+      "sourceId": "R01",
+      "visibility": "public",
+      "availableAfter": "warningRead",
+      "text": "Завтра в городе покажут технологию прогнозирования. В программе — независимый наблюдатель. Для обычных посетителей вход закрыт. #Горизонт",
+      "tags": [
+        "Горизонт"
+      ],
+      "attachments": [],
+      "comments": [
+        {
+          "authorId": "nighttram",
+          "time": "18:16",
+          "text": "Это тот комплекс, который сейчас ремонтируют?"
+        },
+        {
+          "authorId": "ravenport_today",
+          "time": "18:20",
+          "text": "По сообщению организатора, показ закрытый."
+        }
+      ]
+    },
+    {
+      "id": "R03",
+      "versionId": "R03-v1",
+      "chapter": 1,
+      "authorId": "tech_raven",
+      "kind": "summary",
+      "publishedAt": "2026-12-12T18:19:00",
+      "editedAt": null,
+      "sourceId": "R02",
+      "visibility": "public",
+      "availableAfter": "warningRead",
+      "text": "Рейвенпорт сегодня сообщает: завтра состоится показ «Редактора» на примере независимого наблюдателя. Интересно, какие будут результаты. #Редактор",
+      "tags": [
+        "Редактор"
+      ],
+      "attachments": [],
+      "comments": []
+    },
+    {
+      "id": "R04",
+      "versionId": "R04-v1",
+      "chapter": 1,
+      "authorId": "horizon",
+      "kind": "original",
+      "publishedAt": "2026-12-12T09:00:00",
+      "editedAt": null,
+      "sourceId": null,
+      "visibility": "public",
+      "availableAfter": "warningRead",
+      "text": "В связи с ремонтом комплекс временно закрыт для обычных посетителей. Доступ на закрытые мероприятия — по приглашениям. Спасибо за понимание.",
+      "tags": [],
+      "attachments": [],
+      "comments": []
+    },
+    {
+      "id": "R05",
+      "versionId": "R05-v1",
+      "chapter": 1,
+      "authorId": "lina.photo",
+      "kind": "photo",
+      "publishedAt": "2026-12-12T20:10:00",
+      "editedAt": null,
+      "sourceId": null,
+      "visibility": "public",
+      "availableAfter": "warningRead",
+      "text": "Нашла старый снимок из «Горизонта». Вот как там было до ремонта! #Горизонт #архив",
+      "tags": [
+        "Горизонт",
+        "архив"
+      ],
+      "attachments": [
+        {
+          "asset": "rn-horizon-archive",
+          "alt": "Пустой освещённый выставочный зал",
+          "photoDate": "2026-09-18",
+          "caption": "Снято 18.09.2026 · опубликовано 12.12.2026"
+        }
+      ],
+      "comments": []
+    },
+    {
+      "id": "R06",
+      "versionId": "R06-v1",
+      "chapter": 1,
+      "authorId": "nighttram",
+      "kind": "repost",
+      "publishedAt": "2026-12-12T20:23:00",
+      "editedAt": null,
+      "sourceId": "R05",
+      "visibility": "public",
+      "availableAfter": "warningRead",
+      "text": "В ленте опять фото открытого «Горизонта». Может, ремонт уже закончили?",
+      "tags": [],
+      "attachments": [],
+      "comments": [
+        {
+          "authorId": "lina.photo",
+          "time": "20:28",
+          "text": "Нет, фото сентябрьское, я просто достала архив."
+        }
+      ]
+    },
+    {
+      "id": "R07",
+      "versionId": "R07-v1",
+      "chapter": 1,
+      "authorId": "lina.photo",
+      "kind": "photo",
+      "publishedAt": "2026-12-12T21:05:00",
+      "editedAt": null,
+      "sourceId": null,
+      "visibility": "public",
+      "availableAfter": "warningRead",
+      "text": "Дождь, кофе и бесконечная обработка фотографий. Зимой у Рейвенпорта особенный свет. #город",
+      "tags": [
+        "город"
+      ],
+      "attachments": [
+        {
+          "asset": "rn-coffee-window",
+          "alt": "Чашка кофе у дождливого окна"
+        }
+      ],
+      "comments": []
+    },
+    {
+      "id": "R08",
+      "versionId": "R08-v1",
+      "chapter": 1,
+      "authorId": "nighttram",
+      "kind": "photo",
+      "publishedAt": "2026-12-12T22:10:00",
+      "editedAt": null,
+      "sourceId": null,
+      "visibility": "public",
+      "availableAfter": "warningRead",
+      "text": "Последняя поездка на сегодня. Мокрые рельсы блестят, как в кино. #ночнойгород",
+      "tags": [
+        "ночнойгород"
+      ],
+      "attachments": [
+        {
+          "asset": "rn-tram",
+          "alt": "Трамвайная остановка в дождь"
+        }
+      ],
+      "comments": []
+    }
+  ]
+}

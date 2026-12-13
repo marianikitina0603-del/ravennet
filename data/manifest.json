@@ -1,0 +1,12 @@
+{
+  "campaignId": "necrolog",
+  "chapters": [
+    {
+      "id": 1,
+      "title": "Завтрашний выпуск",
+      "content": "chapter-01.json",
+      "pages": "pages/chapter-01.json",
+      "social": "ravennet/chapter-01.json"
+    }
+  ]
+}
