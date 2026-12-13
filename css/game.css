@@ -339,6 +339,48 @@ html[data-motion=on] .phone-ringing span:nth-child(3) { animation-delay: .28s; }
 .dialogue-line img { width:3.1rem; aspect-ratio:1; object-fit:cover; border-radius: .4rem; }
 .dialogue-line strong { color: var(--amber); }
 .dialogue-line p { margin:.12rem 0; }
+#dialog[open]:has(.nora-chat) {
+  display: flex;
+  flex-direction: column;
+  width: min(94vw,42rem);
+  height: min(88dvh,42rem);
+  overflow: hidden;
+}
+#dialog:has(.nora-chat) > header { flex-shrink: 0; }
+#dialog:has(.nora-chat) > .dialog-content { display: flex; flex: 1; min-height: 0; padding: 0; }
+.nora-chat { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+.chat-log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: clamp(.65rem,2vw,1.1rem);
+  background: #101923;
+}
+.chat-message { display: flex; align-items: flex-start; gap: .48rem; margin-bottom: .57rem; }
+.chat-message.outgoing { flex-direction: row-reverse; }
+.chat-message img { width: 1.8rem; aspect-ratio: 1; object-fit: cover; border-radius: 50%; flex-shrink: 0; }
+.chat-bubble {
+  min-width: 0;
+  width: fit-content;
+  max-width: min(calc(100% - 2.3rem),30rem);
+  border: 1px solid #3c5167;
+  border-radius: .2rem .72rem .72rem;
+  background: #202f40;
+  padding: .36rem .63rem .48rem;
+  font-size: .9rem;
+}
+.chat-bubble strong { color: #b6d5f1; font-size: .75rem; }
+.chat-bubble p { margin: .12rem 0; }
+.chat-bubble button { margin-top: .3rem; font-size: .8rem; }
+.chat-message:focus-visible { outline: none; }
+.chat-message:focus-visible .chat-bubble { outline: 2px solid #8eafc9; outline-offset: 1px; }
+.chat-message.outgoing .chat-bubble { background: #253e3c; border-color: #426660; border-radius: .72rem .2rem .72rem .72rem; }
+.chat-message.outgoing strong { color: #b6ebd7; }
+.chat-replies { flex-shrink: 0; max-height: 44%; overflow-y: auto; border-top: 1px solid var(--line); padding: .62rem .75rem; }
+.chat-choices { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,8.4rem),1fr)); gap: .4rem; }
+.chat-choices button { font-size: .8rem; line-height: 1.27; padding: .42rem .5rem; }
+.chat-choices .muted { grid-column: 1 / -1; margin: .2rem 0; }
 .mail-link { color: #a7d4ff; text-decoration: underline; text-underline-offset: .18em; overflow-wrap: anywhere; }
 .mail-link:hover { color: #d3eaff; }
 .browser-window { border: 1px solid #536376; border-radius: .7rem; overflow: hidden; background: #222b38; }
