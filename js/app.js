@@ -38,6 +38,16 @@ async function start() {
         game.socialOrigin = {view:game.view,route:game.route};
         game.socialHistory = [];
       }
+      if (view === 'browser') {
+        if (game.view !== 'browser') game.browserTrail = {pages:[route],index:0};
+        else {
+          const trail = game.browserTrail;
+          if (trail.pages[trail.index] !== route) {
+            trail.pages.splice(trail.index + 1,Infinity,route);
+            trail.index++;
+          }
+        }
+      }
       const workstation = view === 'desktop' || (view === 'browser' && route !== 'U01');
       if (workstation && game.state?.flags.warningRead) {
         game.state.location = 'L04';
@@ -105,6 +115,7 @@ function resume(game) {
 function menu(game) {
   const startNew = () => {
     closeDialog();
+    game.catalogState = null;
     game.state = newState();game.active = true;
     game.save();game.go('scene');
   };

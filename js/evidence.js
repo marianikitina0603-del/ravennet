@@ -125,10 +125,30 @@ export function documentView(doc) {
       ?? doc.body.map((text,i) => i === 0 && doc.id === 'U04' ? node('h3',{},text) : p(text)));
 }
 
+function browserWindow({tabs,address,back,backLabel = 'Назад',forward,home,close},body) {
+  const control = (symbol,label,action) => btn(symbol,action,{
+    'aria-label':label,title:label,class:'browser-control',disabled:!action
+  });
+  return node('section',{class:'browser-window','aria-label':'Внутриигровой браузер',onkeydown:event => {
+    if (event.key === 'Escape' && !document.getElementById('dialog').open) close();
+  }},
+    node('div',{class:'browser-tabs'},tabs,control('×','Закрыть браузер',close)),
+    node('div',{class:'browser-toolbar'},
+      control('←',backLabel,back),
+      forward !== undefined && control('→','Вперёд',forward),
+      home && control('⌂','Новая вкладка',home),
+      node('input',{class:'browser-address',type:'text',value:address,readonly:true,'aria-label':'Адрес страницы'})),
+    body);
+}
+
+function siteMasthead(site,sectionName) {
+  return node('header',{class:'news-masthead'},node('strong',{},site),sectionName && p(sectionName));
+}
+
 function newsArticle(doc,heading = 'h1') {
   const [publication,sectionName] = doc.body[0].split(' · ');
   return node('article',{class:'news-article'},
-    node('header',{class:'news-masthead'},node('strong',{},publication),p(sectionName)),
+    siteMasthead(publication,sectionName),
     node('div',{class:'news-content'},
       p(doc.body[1],'news-status'),
       p(doc.body[2],'news-meta'),
@@ -147,15 +167,13 @@ function previewPage(game) {
     if (showLetter && origin.route?.id !== 'U01') openMail(game);
   };
   return [
-    node('section',{class:'preview-browser','aria-label':'Внутриигровой браузер',onkeydown:event => {
-      if (event.key === 'Escape' && !document.getElementById('dialog').open) leave();
-    }},
-      node('div',{class:'browser-tabs'},node('span',{class:'browser-tab'},'Tomorrow Media'),
-        btn('×',() => leave(),{'aria-label':'Закрыть браузер',class:'browser-control'})),
-      node('div',{class:'browser-toolbar'},
-        btn('←',() => leave(origin.letter),{'aria-label':origin.letter ? 'К письму' : 'Назад',class:'browser-control'}),
-        p(doc.address,'browser-address')),
-      newsArticle(doc)),
+    browserWindow({
+      tabs:node('span',{class:'browser-tab current'},'Tomorrow Media'),
+      address:doc.address,
+      back:() => leave(origin.letter),
+      backLabel:origin.letter ? 'К письму' : 'Назад',
+      close:() => leave()
+    },newsArticle(doc)),
     node('section',{class:'preview-notes','aria-label':'Работа с уликой'},
       origin.firstRead && line('Алекс',reactions.U01),
       p(prettyTime(doc.date) + ' · ' + doc.provenance,'metadata'),
@@ -186,21 +204,49 @@ export function goBrowser(game, route) {
   game.go('browser',route);
 }
 
-export function browse(game, route = '') {
-  const {state, pages, content} = game;
+const browserSites = [
+  ['A01','Презентация','Tomorrow Media','Пресс-центр'],
+  ['O02','Горизонт','Выставочный комплекс «Горизонт»','Посетителям'],
+  ['O03','Медиаархив','Городской медиаархив Рейвенпорта']
+];
+
+function localLink(label,fragment,open) {
+  return node('a',{href:'#' + fragment,class:'site-link',onclick:event => {
+    event.preventDefault();
+    open();
+  }},label);
+}
+
+export function browse(game, route) {
+  const {state,pages,content,browserTrail} = game;
   if (route === 'U01' && state.collectedEvidence.includes('U01')) return previewPage(game);
-  const tabs = row(
-    btn('Презентация', () => game.go('browser','A01')),
-    btn('Комплекс «Горизонт»', () => game.go('browser','O02')),
-    btn('Каталог медиаархива', () => game.go('browser','O03')),
-    btn('Закрыть браузер', () => game.go('desktop'))
-  );
-  if (!route) return [title('Браузер'),tabs];
-  const page = pages[route];
-  if (!page) return [title('Браузер'),tabs];
-  const body = [];
+  const current = browserSites.find(([id]) => id === route);
+  const page = current && pages[route];
+  const jump = delta => {
+    browserTrail.index += delta;
+    game.go('browser',browserTrail.pages[browserTrail.index]);
+  };
+  const tabs = node('nav',{class:'browser-tab-list','aria-label':'Вкладки браузера'},
+    !page && node('span',{class:'browser-tab current','aria-current':'page'},'Новая вкладка'),
+    browserSites.map(([id,label]) => btn(label,() => game.go('browser',id),{
+      class:'browser-tab',
+      'aria-current':route === id ? 'page' : null
+    })));
+  const chrome = {
+    tabs,address:page?.address ?? 'about:blank',
+    back:browserTrail.index > 0 ? () => jump(-1) : null,
+    forward:browserTrail.index < browserTrail.pages.length - 1 ? () => jump(1) : null,
+    home:() => game.go('browser'),
+    close:() => game.go('desktop')
+  };
+  if (!page) return browserWindow(chrome,node('section',{class:'browser-start'},
+    node('h1',{tabindex:'-1'},'Новая вкладка'),
+    node('nav',{'aria-label':'Сайты'},browserSites.map(([id,,site]) =>
+      localLink(site,id,() => game.go('browser',id))))));
+
+  let body;
   if (route === 'A01') {
-    if (!state.collectedEvidence.includes('U04')) body.push(p('Анонс готовится.'));
+    if (!state.collectedEvidence.includes('U04')) body = p('Анонс готовится.');
     else {
       if (!hasPage(state,'A01')) {
         state.pageSnapshots.push(structuredClone(page));
@@ -208,44 +254,69 @@ export function browse(game, route = '') {
         record(state,'see-a01','Сохранена первоначальная версия публичного анонса Tomorrow Media.');
         game.save();
       }
-      body.push(p(prettyTime(page.date) + ' · Снимок сохранён','metadata'),page.body.map(text => p(text)),
-        row(btn('Каталог медиаархива',() => game.go('browser','O03')),btn('Обсуждения в RavenNet',() => game.go('social'))));
+      body = [
+        p(prettyTime(page.date) + ' · Снимок сохранён','news-meta'),
+        page.body.map(text => p(text)),
+        row(localLink('Каталог медиаархива','O03',() => game.go('browser','O03')),
+          localLink('Обсуждения в RavenNet','ravennet',() => game.go('social')))
+      ];
     }
-  }
-  if (route === 'O02') {
+  } else if (route === 'O02') {
     add(state.observations,'O02');
     record(state,'see-o02','Прочитано объявление о режиме доступа в «Горизонт».');
     game.save();
-    body.push(p(content.observations.O02));
+    body = p(content.observations.O02);
+  } else {
+    body = catalogView(game);
   }
-  if (route === 'O03') {
-    const field = node('input',{type:'search',placeholder:'Название проекта',maxlength:'120'});
-    const result = node('div',{'aria-live':'polite'});
-    const find = value => {
-      const term = normalize(value).replace(/[«»"]/g,'');
-      if (term.length > 2 && normalize('Возвращение экспедиции').includes(term)) {
-        const ready = state.collectedEvidence.includes('U04');
-        result.replaceChildren(p('Возвращение экспедиции · Август 2026'),
-          ready ? btn('Открыть карточку коллекции', () => showArchive(game)) : p('Уточни, какой проект связан с делом, по материалам редакции.','metadata'));
-      } else {
-        result.replaceChildren(p('По этому запросу коллекций не найдено.','metadata'));
-      }
-    };
-    body.push(node('form',{class:'actions',onsubmit:event => {event.preventDefault();find(field.value);}},
-      node('label',{class:'field'},'Поиск по каталогу',field),node('button',{type:'submit'},'Найти')),
-      state.collectedEvidence.includes('U04') && btn('Искать «Возвращение экспедиции»',() => {
-        field.value = 'Возвращение экспедиции'; find(field.value);
-      }),result, state.observations.includes('O03') && btn('Карточка из материалов расследования',() => showArchive(game)));
-  }
-  return [title('Браузер'),tabs,node('article',{class:'paper'},p(page.address,'address'),node('h2',{},page.title),body)];
+  const heading = route === 'O03' ? 'Каталог коллекций' : page.title;
+  return browserWindow(chrome,node('article',{class:'news-article browser-site browser-site-' + route.toLowerCase()},
+    siteMasthead(current[2],current[3]),
+    node('div',{class:'news-content'},node('h1',{tabindex:'-1'},heading),body)));
 }
 
-function showArchive(game) {
-  add(game.state.observations,'O03');
-  record(game.state,'see-o03','Найдена карточка «Возвращение экспедиции».');
-  game.refresh();
-  dialog('Возвращение экспедиции',p(game.content.observations.O03),
-    btn('Выбрать следующий шаг', () => {closeDialog(); game.go('decision');},{class:'primary'}));
+function catalogView(game) {
+  const {state,content} = game;
+  const catalog = game.catalogState ??= {query:'',searched:false,open:false};
+  const ready = state.collectedEvidence.includes('U04');
+  const field = node('input',{type:'search',placeholder:'Название проекта',maxlength:'120',value:catalog.query});
+  const result = node('div',{class:'catalog-result','aria-live':'polite'});
+  const renderResult = () => {
+    const term = normalize(catalog.query).replace(/[«»"]/g,'');
+    if (catalog.open && ready && state.observations.includes('O03')) {
+      const heading = node('h2',{tabindex:'-1'},'Возвращение экспедиции');
+      result.replaceChildren(heading,p(content.observations.O03),
+        btn('Выбрать следующий шаг',() => game.go('decision'),{class:'primary'}));
+      return heading;
+    }
+    if (!catalog.searched) return;
+    if (term.length > 2 && normalize('Возвращение экспедиции').includes(term)) {
+      result.replaceChildren(node('h2',{},'Возвращение экспедиции'),p('Август 2026','news-meta'),
+        ready ? btn('Открыть карточку коллекции',open) : p('Уточни, какой проект связан с делом, по материалам редакции.','news-meta'));
+    } else result.replaceChildren(p('По этому запросу коллекций не найдено.','news-meta'));
+  };
+  const open = () => {
+    add(state.observations,'O03');
+    record(state,'see-o03','Найдена карточка «Возвращение экспедиции».');
+    game.save();
+    catalog.open = true;
+    renderResult().focus();
+  };
+  const search = () => {
+    Object.assign(catalog,{query:field.value,searched:true,open:false});
+    renderResult();
+  };
+  renderResult();
+  return [
+    node('form',{class:'catalog-search',onsubmit:event => {event.preventDefault();search();}},
+      node('label',{class:'field'},'Поиск по каталогу',field),node('button',{type:'submit'},'Найти')),
+    row(ready && localLink('Искать «Возвращение экспедиции»','catalog-search',() => {
+      field.value = 'Возвращение экспедиции';
+      search();
+    }),
+    !catalog.open && state.observations.includes('O03') && localLink('Карточка из материалов расследования','catalog-record',open)),
+    result
+  ];
 }
 
 export function evidenceList(game, filter = 'all') {
