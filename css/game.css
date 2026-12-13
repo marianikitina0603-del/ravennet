@@ -68,7 +68,7 @@ img { max-width: 100%; display: block; }
 .eyebrow { color: var(--amber); font-weight: 700; font-size: .78rem; letter-spacing: .09em; text-transform: uppercase; }
 .success { color: var(--teal); font-weight: 750; }
 .view-title { margin-bottom: 1.1rem; }
-.panel, .post { background: var(--panel); border: 1px solid var(--line); padding: clamp(.85rem,2vw,1.35rem); border-radius: .65rem; margin-bottom: .65rem; min-width: 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); padding: clamp(.85rem,2vw,1.35rem); border-radius: .65rem; margin-bottom: .65rem; min-width: 0; }
 .section { margin-block: 1.2rem; }
 .field { display: grid; gap: .32rem; margin-block: .55rem; font-size: .92rem; color: var(--muted); min-width: 0; }
 .field select, .field textarea { min-width: 0; }
@@ -130,13 +130,13 @@ dialog::backdrop { background:#080b12ba; }
 dialog > header { z-index: 2; position:sticky; top:0; display:flex; justify-content:space-between; gap:.65rem; align-items:center; background:#171e29; border-bottom:1px solid var(--line); padding:.75rem 1rem; }
 dialog > header h2 { margin:0; }
 .dialog-content { padding: clamp(.8rem,3vw,1.5rem); }
-#dialog:has(.phone-screen) {
-  width: min(94vw,21rem);
+#dialog:has(.phone-screen), .phone-device {
   border: .42rem solid #303944;
   border-radius: 2rem;
   background: #10191e;
   box-shadow: 0 1.4rem 4rem #0009, 0 0 0 1px #6b7780;
 }
+#dialog:has(.phone-screen) { width: min(94vw,21rem); }
 #dialog:has(.phone-screen) > header { display: none; }
 #dialog:has(.phone-screen) > .dialog-content { padding: 0; }
 .phone-screen {
@@ -251,15 +251,91 @@ html[data-motion=on] .phone-ringing span:nth-child(3) { animation-delay: .28s; }
 .paper .mail-message + .mail-message { border-top:1px solid #c9b393; padding-top:.85rem; margin-top:.85rem; }
 .paper-note { color: var(--amber); }
 .preview-portrait { width:min(40%,10rem); float:right; margin:0 0 .6rem .65rem; border-radius:.3rem; }
-.network-layout { display:grid; grid-template-columns:minmax(0,2.6fr) minmax(12rem,1fr); gap:1.1rem; }
-.profile-list { display:grid; align-content:start; gap:.5rem; }
-.search-bar { display:flex; flex-wrap:wrap; gap:.6rem; align-items:end; }
-.search-bar .field { margin:0; }
-.search-bar .field:first-child { flex:1 1 14rem; }
-.post { border-left: 3px solid #719bab; }
-.post-meta p { margin-top:.1rem; }
-.post figure { margin:.8rem 0; }
-.post figure img { width:min(100%,28rem); border-radius:.35rem; }
+.phone-device { width: min(100%,25rem); margin: 0 auto; overflow: hidden; }
+.phone-screen.phone-network {
+  height: min(42rem, calc(100dvh - 8.5rem));
+  min-height: 19rem;
+  padding: .35rem 0 .45rem;
+  background: #151d25;
+  text-align: left;
+}
+.phone-network .phone-status-bar { padding-inline: .85rem .5rem; }
+.phone-network .phone-home { margin-top: .3rem; flex-shrink: 0; }
+.network-header {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .2rem .85rem .58rem;
+  border-bottom: 1px solid #374855;
+}
+.network-header h1 { margin: 0; font: 730 1.18rem system-ui,sans-serif; }
+.network-header .network-back { padding: .15rem .5rem; border: 0; background: transparent; font-size: 1.2rem; }
+.network-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; }
+.network-tabs {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  border-top: 1px solid #374855;
+  padding-inline: .25rem;
+}
+.network-tabs button {
+  min-width: 0;
+  padding: .35rem .15rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #bfcbd5;
+  text-align: center;
+  font-size: .73rem;
+}
+.network-tabs button[aria-current] { color: #a4e7d5; box-shadow: inset 0 2px 0 #8accbd; }
+.network-search { border-bottom: 1px solid #374855; padding: 0 .85rem; }
+.network-search summary { font-size: .86rem; color: #c9d6df; }
+.network-search form { margin-bottom: .8rem; }
+.network-empty, .network-profile { padding: .65rem .85rem; }
+.network-profiles { list-style: none; padding: 0; margin: 0; }
+.network-profiles li { border-bottom: 1px solid #374855; }
+.network-profiles button {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .8rem .85rem;
+}
+.network-profiles p { margin: .18rem 0 0; }
+.network-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.12rem;
+  width: 2.12rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #2b454a;
+  color: #b5ebdf;
+  font-size: .76rem;
+  font-weight: 720;
+}
+.post { min-width: 0; padding: .82rem .85rem; border-bottom: 1px solid #374855; }
+.post-meta { display: flex; align-items: center; gap: .65rem; }
+.post-meta p { margin: 0; font-size: .75rem; }
+.network-scroll .network-text-button {
+  min-height: 2rem;
+  padding: .15rem .25rem;
+  margin-left: -.25rem;
+  border: 0;
+  background: transparent;
+  color: #a4e7d5;
+  font-size: .81rem;
+}
+.network-scroll .post-meta .network-text-button { min-height: 1.6rem; color: var(--ink); font-weight: 720; font-size: .92rem; }
+.post-text { font-size: .92rem; }
+.post figure { margin: .65rem 0 .4rem; }
+.post figure img { width: 100%; aspect-ratio: auto 1; border-radius: .45rem; }
+.post-detail .actions { margin-block: .85rem; }
+.post-detail .actions button { font-size: .86rem; }
+.post-comments { padding-top: .25rem; border-top: 1px solid #374855; }
 .media-fallback { padding:.75rem; border:1px solid var(--line); }
 #storage-status { padding: .6rem; border: 1px solid #ae8755; border-radius:.55rem; margin-bottom:1rem; color:var(--amber); }
 html[data-motion=on] .cover-content, html[data-motion=on] .finale { animation: enter .55s ease-out both; }
@@ -273,9 +349,8 @@ html[data-motion=on] .cover-content, html[data-motion=on] .finale { animation: e
   .frame { width: min(100% - 1rem, 76rem); }
   .nav { gap:.15rem; }
   .nav button { padding-inline:.5rem; }
-  .scene-layout, .network-layout, .board-grid, .compare-grid { grid-template-columns:minmax(0,1fr); }
-  .profile-list { grid-row:1; display:flex; flex-wrap:wrap; }
-  .profile-list h2 { width:100%; }
+  .scene-layout, .board-grid, .compare-grid { grid-template-columns:minmax(0,1fr); }
+  .phone-screen.phone-network { height: min(42rem, calc(100dvh - 10.75rem)); }
   .cover { min-height:75vh; background-position:56% center; }
   .cover-content { padding:1.1rem; }
   .post .actions { align-items: stretch; }

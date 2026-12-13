@@ -52,6 +52,15 @@ export function closeDialog() {
   if (modal.open) modal.close();
 }
 
+export function phoneFrame(storyTime, close, ...contents) {
+  return node('div',{class:'phone-screen'},
+    node('div',{class:'phone-status-bar'},
+      node('time',{datetime:storyTime},storyTime.slice(11,16)),
+      btn('×',close,{class:'phone-close','aria-label':'Закрыть окно'})),
+    contents,
+    node('div',{class:'phone-home','aria-hidden':'true'}));
+}
+
 export const prettyTime = value => value ? value.slice(8,10) + '.' + value.slice(5,7) + '.' + value.slice(0,4)
   + (value.length > 10 ? ', ' + value.slice(11,16) : '') : '';
 

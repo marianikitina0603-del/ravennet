@@ -1,6 +1,6 @@
 import {add, advanceTime} from './state.js';
 import {line, nora, record} from './dialogue.js';
-import {box, btn, closeDialog, dialog, image, node, p, row, title} from './ui.js';
+import {box, btn, closeDialog, dialog, image, node, p, phoneFrame, row, title} from './ui.js';
 import {openMail} from './evidence.js';
 
 export const locations = {L01:'Рабочее место',L02:'Редакция',L03:'Кухня'};
@@ -72,15 +72,12 @@ const handsetIcon = 'data:image/svg+xml,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#102c22" d="M7.1 3.2c.4-.2.9 0 1.1.4l2.2 4.1c.2.4.1.8-.2 1.1l-1.6 1.6a15 15 0 0 0 5 5l1.6-1.6c.3-.3.7-.4 1.1-.2l4.1 2.2c.4.2.6.7.4 1.1l-1.2 3.2c-.2.5-.7.8-1.2.8C10 20.9 3.1 14 3.1 5.6c0-.5.3-1 .8-1.2l3.2-1.2Z"/></svg>'
 );
 
-function phone(game, view = 'contact') {
+export function phone(game, view = 'contact') {
   const {state} = game;
   const calling = view === 'calling';
   const missed = view === 'missed';
   const newMail = state.flags.wardCalled && !state.flags.warningRead;
-  const screen = node('div',{class:'phone-screen'},
-    node('div',{class:'phone-status-bar'},
-      node('time',{datetime:state.storyTime},state.storyTime.slice(11,16)),
-      btn('×',closeDialog,{class:'phone-close','aria-label':'Закрыть окно'})),
+  const screen = phoneFrame(state.storyTime,closeDialog,
     node('div',{class:'phone-contact'},
       node('div',{class:'phone-avatar','aria-hidden':'true'},'МУ'),
       node('h3',{tabindex:'-1','aria-describedby':'phone-call-status'},'Марк Уорд'),
@@ -99,8 +96,11 @@ function phone(game, view = 'contact') {
         newMail && btn('Открыть новое письмо',() => game.openEvidence('U06'),{class:'phone-mail'}),
         btn('Вернуться к телефону',() => phone(game),{class:'phone-link'})
       ],
-      view === 'contact' && newMail && btn('Прочитать новое письмо',() => game.openEvidence('U06'),{class:'phone-link'})),
-    node('div',{class:'phone-home','aria-hidden':'true'}));
+      view === 'contact' && newMail && btn('Прочитать новое письмо',() => game.openEvidence('U06'),{class:'phone-link'}),
+      view === 'contact' && state.flags.warningRead && btn('RavenNet',() => {
+        closeDialog();
+        game.go('social');
+      },{class:'phone-mail'})));
   dialog('Телефон',screen);
   screen.querySelector('h3').focus({preventScroll:true});
   return screen;

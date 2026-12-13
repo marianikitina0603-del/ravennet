@@ -2,7 +2,7 @@ import {board, noteForm} from './board.js';
 import {hint,nextHint,line,record} from './dialogue.js';
 import {openEvidence,browse,evidenceList} from './evidence.js';
 import {network} from './ravennet.js';
-import {bowl,desktop,scene} from './scene.js';
+import {bowl,desktop,phone,scene} from './scene.js';
 import {advanceTime,add,missingSteps,newState,publishedChapter,SAVE_KEY} from './state.js';
 import {maxSaveSize,readSettings,restore,writeSettings} from './persistence.js';
 import {box, btn, byId, closeDialog, dialog, node, p, row, section, select, title, prettyTime} from './ui.js';
@@ -33,7 +33,11 @@ async function start() {
     },
     go(view,route = null,focus = true) {
       if (view === 'settings' && game.view !== 'settings') game.settingsReturn = game.view;
-      const workstation = view === 'desktop' || view === 'social' || (view === 'browser' && route !== 'U01');
+      if (view === 'social' && game.view !== 'social' && game.view !== 'settings') {
+        game.socialOrigin = {view:game.view,route:game.route};
+        game.socialHistory = [];
+      }
+      const workstation = view === 'desktop' || (view === 'browser' && route !== 'U01');
       if (workstation && game.state?.flags.warningRead) {
         game.state.location = 'L04';
         game.save();
@@ -83,6 +87,7 @@ function render(game,focus) {
       (state.storyTime.slice(8,10) === '12' ? '12 декабря' : '13 декабря') + ' · ' + state.storyTime.slice(11,16),'clock')),
     free && game.view !== 'menu' && node('nav',{'aria-label':'Разделы расследования',class:'nav'},
       btn('Места',() => game.visit(state.location === 'L04' ? 'L01' : state.location),{'aria-current':game.view === 'scene' ? 'page' : null}),
+      btn('Телефон',() => phone(game),{'aria-current':game.view === 'social' ? 'page' : null}),
       ...[['desktop','Компьютер'],['evidence','Улики'],['board','Доска'],['journal','Журнал'],['inventory','Инвентарь'],['settings','Настройки']]
         .map(([view,label]) => btn(label,() => game.go(view),{'aria-current':game.view === view ? 'page' : null}))),
     game.active && !free && game.view !== 'menu' && node('nav',{'aria-label':'Игра',class:'nav'},btn('Настройки',() => game.go('settings')))].filter(Boolean));
