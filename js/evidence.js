@@ -11,11 +11,15 @@ const reactions = {
 };
 
 export function openMail(game) {
+  const {address,letter} = game.content.documents.U01;
   dialog('Посмотри, что выйдет завтра',
     p('12.12.2026, 23:47 · Отправитель не указан', 'muted'),
-    p(game.content.documents.U01.letter.body),
-    line('Алекс','Отложенная новость? Что они там приготовили?'),
-    btn(game.content.documents.U01.address, () => game.openEvidence('U01','letter'), {class:'primary'}));
+    p(letter.body),
+    node('p',{},node('a',{class:'mail-link',href:'#preview-TM-1312',onclick:event => {
+      event.preventDefault();
+      game.openEvidence('U01','letter');
+    }},address)),
+    line('Алекс','Отложенная новость? Что они там приготовили?'));
 }
 
 export function openEvidence(game, id, source = '') {
@@ -43,17 +47,20 @@ export function openEvidence(game, id, source = '') {
       advanceTime(state,2,'S03');
     }
     record(state,'collect-' + id,'В архив добавлен материал «' + content.documents[id].title + '».');
-    game.refresh();
-  } else {
-    game.save();
   }
-  const doc = id === 'U01'
-    ? state.evidenceSnapshots.find(entry => entry.versionId === 'U01-v2') ?? content.documents.U01
-    : content.documents[id];
-  const historical = id === 'U01' && state.evidenceSnapshots.find(entry => entry.versionId === 'U01-v1' && entry.body.length);
-  const letter = id === 'U01';
-  const displayTitle = letter ? 'Предпросмотр публикации' : doc.title;
-  dialog(displayTitle, documentView(doc),
+  if (id === 'U01') {
+    game.save();
+    if (game.view !== 'browser' || game.route !== 'U01') {
+      game.previewOrigin = {view:game.view,route:game.route,letter:source === 'letter',firstRead:!known};
+    }
+    goBrowser(game,'U01');
+    window.scrollTo(0,0);
+    return;
+  }
+  if (known) game.save();
+  else game.refresh();
+  const doc = content.documents[id];
+  dialog(doc.title, documentView(doc),
     id === 'U04' && (source === 'physical' || (!source && state.flags.invitePhysical)) && p('На распечатке, рукой Алекса: «Не иду. Сначала проверить источники».','paper-note'),
     id === 'U04' && row(
       btn('Страница презентации', () => goBrowser(game,'A01')),
@@ -65,8 +72,6 @@ export function openEvidence(game, id, source = '') {
       line('Алекс','В этот раз монитор знает обо мне больше, чем я сам.')
     ],
     row(
-      letter && known && btn('Исходное письмо', () => openMail(game)),
-      historical && btn('Историческая копия', () => dialog('Прежняя версия превью', historical.body.map(text => p(text)))),
       id === 'U06' && btn('Ответить', () => replyWarning(game)),
       state.flags.warningRead && btn('Сопоставить на доске', () => {
         if (!state.compared.includes(id)) state.compared = [...state.compared.slice(-1),id];
@@ -91,20 +96,59 @@ function replyWarning(game) {
 }
 
 export function documentView(doc) {
-  const isPreview = doc.id === 'U01';
-  return node('article',{class:isPreview ? 'paper preview' : 'paper'},
-    isPreview && p(doc.address,'address'),
+  if (doc.id === 'U01') return node('div',{class:'news-copy'},p(doc.address,'address'),newsArticle(doc,'h3'));
+  return node('article',{class:'paper'},
     p(prettyTime(doc.date) + ' · ' + doc.provenance,'metadata'),
     doc.id === 'U02' && p('Не опубликовано','address'),
-    isPreview ? [
-      p(doc.body[0],'eyebrow'), p(doc.body[1],'status-paper'), p(doc.body[2],'metadata'),
-      node('h3',{},doc.body[3]),
-      image('characters/alex','Алекс Рейн',{class:'preview-portrait'}),
-      doc.body.slice(4).map(text => p(text))
-    ] : doc.messages?.map(message => node('section',{class:'mail-message'},
+    doc.messages?.map(message => node('section',{class:'mail-message'},
       node('h3',{},message.subject),p(prettyTime(message.date),'metadata'),
       message.body.map(text => p(text)),message.attachment && p('Вложение · ' + message.attachment,'address')))
       ?? doc.body.map((text,i) => i === 0 && doc.id === 'U04' ? node('h3',{},text) : p(text)));
+}
+
+function newsArticle(doc,heading = 'h1') {
+  const [publication,sectionName] = doc.body[0].split(' · ');
+  return node('article',{class:'news-article'},
+    node('header',{class:'news-masthead'},node('strong',{},publication),p(sectionName)),
+    node('div',{class:'news-content'},
+      p(doc.body[1],'news-status'),
+      p(doc.body[2],'news-meta'),
+      node(heading,{tabindex:heading === 'h1' ? '-1' : null,id:heading === 'h1' ? 'preview-TM-1312' : null},doc.body[3]),
+      image('characters/alex','Алекс Рейн',{class:'preview-portrait'}),
+      doc.body.slice(4).map(text => p(text))));
+}
+
+function previewPage(game) {
+  const {state,content} = game;
+  const origin = game.previewOrigin ?? {view:'scene',route:null};
+  const doc = state.evidenceSnapshots.find(entry => entry.versionId === 'U01-v2') ?? content.documents.U01;
+  const historical = state.evidenceSnapshots.find(entry => entry.versionId === 'U01-v1' && entry.body.length);
+  const leave = (showLetter = false) => {
+    game.go(origin.view,origin.route);
+    if (showLetter) openMail(game);
+  };
+  return [
+    node('section',{class:'preview-browser','aria-label':'Внутриигровой браузер',onkeydown:event => {
+      if (event.key === 'Escape' && !document.getElementById('dialog').open) leave();
+    }},
+      node('div',{class:'browser-tabs'},node('span',{class:'browser-tab'},'Tomorrow Media'),
+        btn('×',() => leave(),{'aria-label':'Закрыть браузер',class:'browser-control'})),
+      node('div',{class:'browser-toolbar'},
+        btn('←',() => leave(origin.letter),{'aria-label':origin.letter ? 'К письму' : 'Назад',class:'browser-control'}),
+        p(doc.address,'browser-address')),
+      newsArticle(doc)),
+    node('section',{class:'preview-notes','aria-label':'Работа с уликой'},
+      origin.firstRead && line('Алекс',reactions.U01),
+      p(prettyTime(doc.date) + ' · ' + doc.provenance,'metadata'),
+      row(btn('Исходное письмо',() => openMail(game)),
+        historical && btn('Историческая копия',() => dialog('Прежняя версия превью',historical.body.map(text => p(text)))),
+        state.flags.warningRead && btn('Сопоставить на доске',() => {
+          if (!state.compared.includes('U01')) state.compared = [...state.compared.slice(-1),'U01'];
+          game.save();
+          game.go('board','compare');
+        })),
+      fragments(game,doc))
+  ];
 }
 
 function fragments(game,doc) {
@@ -125,6 +169,7 @@ export function goBrowser(game, route) {
 
 export function browse(game, route = '') {
   const {state, pages, content} = game;
+  if (route === 'U01' && state.collectedEvidence.includes('U01')) return previewPage(game);
   const tabs = row(
     btn('Презентация', () => game.go('browser','A01')),
     btn('Комплекс «Горизонт»', () => game.go('browser','O02')),

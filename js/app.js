@@ -33,7 +33,8 @@ async function start() {
     },
     go(view,route = null,focus = true) {
       if (view === 'settings' && game.view !== 'settings') game.settingsReturn = game.view;
-      if (['desktop','browser','social'].includes(view) && game.state && game.state.flags.warningRead) {
+      const workstation = view === 'desktop' || view === 'social' || (view === 'browser' && route !== 'U01');
+      if (workstation && game.state?.flags.warningRead) {
         game.state.location = 'L04';
         game.save();
       }

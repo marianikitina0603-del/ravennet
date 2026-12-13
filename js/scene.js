@@ -18,8 +18,14 @@ export function scene(game) {
     image('locations/' + art[location], '', {loading:'eager',class:'scene-background'}),
     location === 'L02' && !state.flags.catMoved && image('props/sonya-printer','',{class:'sprite sonya-printer'}),
     location === 'L03' && state.flags.catMoved && image('props/sonya-bowl','',{class:'sprite sonya-bowl'}),
-    game.settings.hotspots && actions.filter(action => action.point).map(action => btn(action.label,action.click,
-      {class:'hotspot',style:'--x:' + action.point[0] + '%;--y:' + action.point[1] + '%'})));
+    game.settings.hotspots && actions.filter(action => action.area).map(({label, click, area}) => {
+      const [x, y, width, height] = area;
+      return btn('',click,{
+        class:'hotspot',
+        'aria-label':label,
+        style:`--x:${x}%;--y:${y}%;--width:${width}%;--height:${height}%`
+      });
+    }));
   return [title(locations[location], 'Редакция «Пульса» · Рейвенпорт'),
     !intro && row(Object.entries(locations).map(([id,label]) => btn(label,() => game.visit(id),
       {'aria-current':id === location ? 'location' : null}))),
@@ -36,28 +42,28 @@ export function scene(game) {
 
 function sceneActions(game,location) {
   const {state} = game;
-  const action = (label,click,point) => ({label,click,point});
-  const look = (label,text,point) => action(label,() => dialog(label,p(typeof text === 'function' ? text() : text)),point);
+  const action = (label,click,area) => ({label,click,area});
+  const look = (label,text,area) => action(label,() => dialog(label,p(typeof text === 'function' ? text() : text)),area);
   if (location === 'L01') return [
     action('Компьютер',() => state.flags.warningRead ? game.go('desktop') :
-      state.flags.wardCalled ? game.openEvidence('U06') : openMail(game),[65,53]),
-    state.flags.introRead && action('Телефон',() => phone(game),[76,70]),
-    look('Записная книжка','Tomorrow Media: дождаться комментария; проверить прежние демонстрации.',[26,73]),
-    look('Окно','Дождь не прекращается. На улице почти никого.',[29,16]),
+      state.flags.wardCalled ? game.openEvidence('U06') : openMail(game),[51,42,29,21]),
+    state.flags.introRead && action('Телефон',() => phone(game),[71,64,7,9]),
+    look('Записная книжка','Tomorrow Media: дождаться комментария; проверить прежние демонстрации.',[7,67,20,7]),
+    look('Окно','Дождь не прекращается. На улице почти никого.',[10,2,23,48]),
     look('Ящик стола','Канцелярия и запасная ручка. Остатки вчерашнего рабочего дня.'),
-    look('Кружка','Кофе давно остыл.',[87,70])
+    look('Кружка','Кофе давно остыл.',[79,65,11,11])
   ].filter(Boolean);
   if (location === 'L02') return [
-    action('Нора Чен',() => nora(game),[19,47]),
-    action('Архив «Пульса»',() => dialog('Архив «Пульса»',btn('Исправления и опровержения',() => game.openEvidence('U05'))),[48,26]),
-    !state.flags.catMoved && action('Соня',() => cat(game),[87,36]),
-    action('МФУ и бумаги',() => state.flags.catMoved ? game.openEvidence('U04','physical') : edge(game),[88,62]),
+    action('Нора Чен',() => nora(game),[1,43,29,31]),
+    action('Архив «Пульса»',() => dialog('Архив «Пульса»',btn('Исправления и опровержения',() => game.openEvidence('U05'))),[34,12,30,58]),
+    !state.flags.catMoved && action('Соня',() => cat(game),[73,29,26,14]),
+    action('МФУ и бумаги',() => state.flags.catMoved ? game.openEvidence('U04','physical') : edge(game),[70,43,29,26]),
     look('Старые распечатки','Сводки за прошлую неделю и распечатанный график дежурств.')
   ].filter(Boolean);
   return [
-    action('Шкафчик с кормом',() => food(game),[33,64]),
-    action('Миска',() => bowl(game),[85,88]),
-    look('Чайник','Остался на подставке. Вода уже холодная.',[28,35]),
+    action('Шкафчик с кормом',() => food(game),[25,46,15,37]),
+    action('Миска',() => bowl(game),[85,85,14,10]),
+    look('Чайник','Остался на подставке. Вода уже холодная.',[14,34,11,13]),
     look('Часы',() => 'В редакции ' + state.storyTime.slice(11,16) + '.')
   ];
 }
