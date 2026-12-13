@@ -68,12 +68,42 @@ function sceneActions(game,location) {
   ];
 }
 
-function phone(game) {
+const handsetIcon = 'data:image/svg+xml,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#102c22" d="M7.1 3.2c.4-.2.9 0 1.1.4l2.2 4.1c.2.4.1.8-.2 1.1l-1.6 1.6a15 15 0 0 0 5 5l1.6-1.6c.3-.3.7-.4 1.1-.2l4.1 2.2c.4.2.6.7.4 1.1l-1.2 3.2c-.2.5-.7.8-1.2.8C10 20.9 3.1 14 3.1 5.6c0-.5.3-1 .8-1.2l3.2-1.2Z"/></svg>'
+);
+
+function phone(game, view = 'contact') {
   const {state} = game;
-  dialog('Телефон',p('Марк Уорд · инспектор','muted'),
-    state.flags.wardCalled && p('Журнал: 23:48 · вызов без ответа'),
-    btn(state.flags.wardCalled ? 'Позвонить ещё раз' : 'Позвонить',() => callWard(game),{class:'primary'}),
-    state.flags.wardCalled && !state.flags.warningRead && btn('Прочитать новое письмо',() => game.openEvidence('U06')));
+  const calling = view === 'calling';
+  const missed = view === 'missed';
+  const newMail = state.flags.wardCalled && !state.flags.warningRead;
+  const screen = node('div',{class:'phone-screen'},
+    node('div',{class:'phone-status-bar'},
+      node('time',{datetime:state.storyTime},state.storyTime.slice(11,16)),
+      btn('×',closeDialog,{class:'phone-close','aria-label':'Закрыть окно'})),
+    node('div',{class:'phone-contact'},
+      node('div',{class:'phone-avatar','aria-hidden':'true'},'МУ'),
+      node('h3',{tabindex:'-1','aria-describedby':'phone-call-status'},'Марк Уорд'),
+      node('p',{class:'phone-call-status',id:'phone-call-status'},
+        calling ? 'Вызов…' : missed ? 'Нет ответа' : 'Инспектор')),
+    node('div',{class:'phone-actions'},
+      view === 'contact' && [
+        state.flags.wardCalled && p('23:48 · исходящий, без ответа','muted'),
+        node('button',{type:'button',class:'phone-call','aria-label':state.flags.wardCalled ? 'Повторить вызов' : 'Вызов',
+          onclick:() => callWard(game)},node('img',{src:handsetIcon,alt:''})),
+        p(state.flags.wardCalled ? 'Повторить вызов' : 'Вызов','phone-call-label')
+      ],
+      calling && node('div',{class:'phone-ringing','aria-hidden':'true'},node('span'),node('span'),node('span')),
+      missed && [
+        p('Марк, перезвони. Мне нужно выяснить, откуда у журналистов сведения о происшествии, которого ещё не было.','phone-reaction'),
+        newMail && btn('Открыть новое письмо',() => game.openEvidence('U06'),{class:'phone-mail'}),
+        btn('Вернуться к телефону',() => phone(game),{class:'phone-link'})
+      ],
+      view === 'contact' && newMail && btn('Прочитать новое письмо',() => game.openEvidence('U06'),{class:'phone-link'})),
+    node('div',{class:'phone-home','aria-hidden':'true'}));
+  dialog('Телефон',screen);
+  screen.querySelector('h3').focus({preventScroll:true});
+  return screen;
 }
 
 function callWard(game) {
@@ -85,9 +115,10 @@ function callWard(game) {
     record(state,'ward','Вызов Марку Уорду не принят.');
     game.refresh();
   }
-  dialog('Не удалось связаться',line('Алекс','Марк, перезвони. Мне нужно выяснить, откуда у журналистов сведения о происшествии, которого ещё не было.'),
-    !state.flags.warningRead && btn('Открыть новое письмо',() => game.openEvidence('U06'),{class:'primary'}),
-    btn('Вернуться к телефону',() => phone(game)));
+  const screen = phone(game,'calling');
+  setTimeout(() => {
+    if (screen.isConnected && screen.closest('dialog')?.open) phone(game,'missed');
+  },950);
 }
 
 function cat(game) {
