@@ -2,7 +2,8 @@ import {board, noteForm} from './board.js';
 import {hint,nextHint,line,record} from './dialogue.js';
 import {openEvidence,browse,evidenceList} from './evidence.js';
 import {network} from './ravennet.js';
-import {bowl,desktop,phone,scene} from './scene.js';
+import {bowl,phone,scene} from './scene.js';
+import {desktop} from './desktop.js';
 import {advanceTime,add,missingSteps,newState,publishedChapter,SAVE_KEY} from './state.js';
 import {maxSaveSize,readSettings,restore,writeSettings} from './persistence.js';
 import {box, btn, byId, closeDialog, dialog, node, p, row, section, select, title, prettyTime} from './ui.js';
@@ -91,7 +92,8 @@ function render(game,focus) {
       ...[['desktop','Компьютер'],['evidence','Улики'],['board','Доска'],['journal','Журнал'],['inventory','Инвентарь'],['settings','Настройки']]
         .map(([view,label]) => btn(label,() => game.go(view),{'aria-current':game.view === view ? 'page' : null}))),
     game.active && !free && game.view !== 'menu' && node('nav',{'aria-label':'Игра',class:'nav'},btn('Настройки',() => game.go('settings')))].filter(Boolean));
-  if (focus) main.querySelector('h1')?.focus({preventScroll:true});
+  if (focus) (main.querySelector('[data-message-heading]') ?? main.querySelector('[data-view-focus]') ??
+    main.querySelector('h1'))?.focus({preventScroll:true});
 }
 
 function resume(game) {

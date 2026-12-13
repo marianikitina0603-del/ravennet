@@ -10,19 +10,16 @@ const reactions = {
   U06: 'Они? Кто — они?'
 };
 
-export function openMail(game) {
-  const {address,letter} = game.content.documents.U01;
-  dialog('Посмотри, что выйдет завтра',
-    p('12.12.2026, 23:47 · Отправитель не указан', 'muted'),
-    p(letter.body),
-    node('p',{},node('a',{class:'mail-link',href:'#preview-TM-1312',onclick:event => {
-      event.preventDefault();
-      game.openEvidence('U01','letter');
-    }},address)),
-    line('Алекс','Отложенная новость? Что они там приготовили?'));
+export function openMail(game, id = 'U01', folder = 'inbox') {
+  const source = id === 'U04' ? 'digital' : '';
+  const opened = id === 'U01' || id === 'reply' ? null : collectEvidence(game,id,source);
+  if (!opened && id !== 'U01' && id !== 'reply') return;
+  game.save();
+  closeDialog();
+  game.go('desktop',{app:'mail',folder,id,firstRead:opened ? !opened.known : false});
 }
 
-export function openEvidence(game, id, source = '') {
+function collectEvidence(game, id, source = '') {
   const {state,content} = game;
   const known = state.collectedEvidence.includes(id);
   const permitted = {
@@ -48,6 +45,15 @@ export function openEvidence(game, id, source = '') {
     }
     record(state,'collect-' + id,'В архив добавлен материал «' + content.documents[id].title + '».');
   }
+  return {known,doc:content.documents[id]};
+}
+
+export function openEvidence(game, id, source = '') {
+  if (id === 'U04' && source === 'digital') return openMail(game,'U04');
+  const opened = collectEvidence(game,id,source);
+  if (!opened) return;
+  const {known,doc} = opened;
+  const {state} = game;
   if (id === 'U01') {
     game.save();
     if (game.view !== 'browser' || game.route !== 'U01') {
@@ -59,38 +65,51 @@ export function openEvidence(game, id, source = '') {
   }
   if (known) game.save();
   else game.refresh();
-  const doc = content.documents[id];
   dialog(doc.title, documentView(doc),
     id === 'U04' && (source === 'physical' || (!source && state.flags.invitePhysical)) && p('На распечатке, рукой Алекса: «Не иду. Сначала проверить источники».','paper-note'),
+    evidenceExtras(game,doc,!known));
+}
+
+export function evidenceExtras(game, doc, firstRead, reply = () => replyWarning(game)) {
+  const {id} = doc;
+  const {state} = game;
+  return [
     id === 'U04' && row(
       btn('Страница презентации', () => goBrowser(game,'A01')),
       btn('Публичный каталог', () => goBrowser(game,'O03'))
     ),
-    !known && reactions[id] && line('Алекс',reactions[id]),
-    id === 'U06' && !known && [
+    firstRead && reactions[id] && line('Алекс',reactions[id]),
+    id === 'U06' && firstRead && [
       line('Нора','Алекс? Ты там не разговариваешь с монитором опять?'),
       line('Алекс','В этот раз монитор знает обо мне больше, чем я сам.')
     ],
     row(
-      id === 'U06' && btn('Ответить', () => replyWarning(game)),
+      id === 'U06' && btn('Ответить',reply),
       state.flags.warningRead && btn('Сопоставить на доске', () => {
         if (!state.compared.includes(id)) state.compared = [...state.compared.slice(-1),id];
         closeDialog(); game.go('board','compare');
       })
     ),
-    fragments(game,doc));
+    fragments(game,doc)
+  ];
+}
+
+export const warningReplyText = 'Кто вы? Что вы знаете?';
+
+export function sendWarningReply(game) {
+  game.state.flags.warningReplied = true;
+  record(game.state,'anonymous-reply','Отправлен ответ на предупреждение. Ответ пока не получен.');
+  game.save();
 }
 
 function replyWarning(game) {
   if (game.state.flags.warningReplied) {
-    dialog('Исходящее сообщение', p('Кто вы? Что вы знаете?'), p('Ответ пока не получен.','muted'));
+    dialog('Исходящее сообщение', p(warningReplyText), p('Ответ пока не получен.','muted'));
     return;
   }
-  dialog('Черновик ответа',p('Кто вы? Что вы знаете?'),
+  dialog('Черновик ответа',p(warningReplyText),
     btn('Отправить внутри игры', () => {
-      game.state.flags.warningReplied = true;
-      record(game.state,'anonymous-reply','Отправлен ответ на предупреждение. Ответ пока не получен.');
-      game.save();
+      sendWarningReply(game);
       replyWarning(game);
     }));
 }
@@ -125,7 +144,7 @@ function previewPage(game) {
   const historical = state.evidenceSnapshots.find(entry => entry.versionId === 'U01-v1' && entry.body.length);
   const leave = (showLetter = false) => {
     game.go(origin.view,origin.route);
-    if (showLetter) openMail(game);
+    if (showLetter && origin.route?.id !== 'U01') openMail(game);
   };
   return [
     node('section',{class:'preview-browser','aria-label':'Внутриигровой браузер',onkeydown:event => {

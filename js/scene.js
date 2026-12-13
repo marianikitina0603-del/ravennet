@@ -13,7 +13,7 @@ export function scene(game) {
   const actions = sceneActions(game,location);
   const primary = !state.flags.introRead ? btn('Открыть новое письмо', () => openMail(game), {class:'primary'})
     : !state.flags.wardCalled ? btn('Взять телефон', () => phone(game), {class:'primary'})
-    : btn('Прочитать предупреждение', () => game.openEvidence('U06'), {class:'primary'});
+    : btn('Прочитать предупреждение', () => openMail(game,'U06'), {class:'primary'});
   const sky = node('div',{class:'scene-art'},
     image('locations/' + art[location], '', {loading:'eager',class:'scene-background'}),
     location === 'L02' && !state.flags.catMoved && image('props/sonya-printer','',{class:'sprite sonya-printer'}),
@@ -46,7 +46,7 @@ function sceneActions(game,location) {
   const look = (label,text,area) => action(label,() => dialog(label,p(typeof text === 'function' ? text() : text)),area);
   if (location === 'L01') return [
     action('Компьютер',() => state.flags.warningRead ? game.go('desktop') :
-      state.flags.wardCalled ? game.openEvidence('U06') : openMail(game),[51,42,29,21]),
+      state.flags.wardCalled ? openMail(game,'U06') : openMail(game),[51,42,29,21]),
     state.flags.introRead && action('Телефон',() => phone(game),[71,64,7,9]),
     look('Записная книжка','Tomorrow Media: дождаться комментария; проверить прежние демонстрации.',[7,67,20,7]),
     look('Окно','Дождь не прекращается. На улице почти никого.',[10,2,23,48]),
@@ -93,10 +93,10 @@ export function phone(game, view = 'contact') {
       calling && node('div',{class:'phone-ringing','aria-hidden':'true'},node('span'),node('span'),node('span')),
       missed && [
         p('Марк, перезвони. Мне нужно выяснить, откуда у журналистов сведения о происшествии, которого ещё не было.','phone-reaction'),
-        newMail && btn('Открыть новое письмо',() => game.openEvidence('U06'),{class:'phone-mail'}),
+        newMail && btn('Открыть новое письмо',() => openMail(game,'U06'),{class:'phone-mail'}),
         btn('Вернуться к телефону',() => phone(game),{class:'phone-link'})
       ],
-      view === 'contact' && newMail && btn('Прочитать новое письмо',() => game.openEvidence('U06'),{class:'phone-link'}),
+      view === 'contact' && newMail && btn('Прочитать новое письмо',() => openMail(game,'U06'),{class:'phone-link'}),
       view === 'contact' && state.flags.warningRead && btn('RavenNet',() => {
         closeDialog();
         game.go('social');
@@ -166,28 +166,3 @@ export function bowl(game) {
     },{class:'primary'}));
 }
 
-export function desktop(game) {
-  return [title('Рабочий стол','Редакционный компьютер'),
-    node('div',{class:'app-grid'},
-      box(node('h2',{},'Почта'),row(
-        btn('Входящие',() => dialog('Входящие',row(btn('Посмотри, что выйдет завтра',() => openMail(game)),btn('Не игнорируй',() => game.openEvidence('U06')),
-          game.state.flags.inviteDigital && btn('Пересланное приглашение',() => game.openEvidence('U04','digital'))))),
-        btn('Исходящие',() => outgoing(game)))),
-      box(node('h2',{},'Мои материалы'),btn('Папка Tomorrow Media',() =>
-        dialog('Мои материалы / Tomorrow Media',btn('Черновик интервью',() => game.openEvidence('U02'))))),
-      box(node('h2',{},'Внутренний архив'),btn('Исправления и опровержения',() => game.openEvidence('U05'))),
-      box(node('h2',{},'Браузер'),btn('Открыть страницы',() => game.go('browser'))),
-      box(node('h2',{},'RavenNet'),btn('Открыть ленту',() => game.go('social'))),
-      box(node('h2',{},'Блокнот'),btn('Рабочие заметки',() => game.go('journal','notes')))),
-    btn('Вернуться к рабочему месту',() => game.visit('L01'))];
-}
-
-function outgoing(game) {
-  const result = node('div',{'aria-live':'polite'},btn('Запрос комментария',() => game.openEvidence('U03')));
-  const field = node('input',{type:'search',placeholder:'Tomorrow Media',oninput:event => {
-    const query = event.target.value.trim().toLowerCase();
-    result.replaceChildren('tomorrow media запрос комментария'.includes(query)
-      ? btn('Запрос комментария',() => game.openEvidence('U03')) : p('Писем не найдено.'));
-  }});
-  dialog('Исходящие',node('label',{class:'field'},'Фильтр писем',field),result);
-}

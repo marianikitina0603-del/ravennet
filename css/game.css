@@ -114,7 +114,7 @@ img { max-width: 100%; display: block; }
 .scene-actions { padding: .9rem; background: #151c26; border: 1px solid var(--line); border-radius: .65rem; }
 .object-list { display:grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,8.6rem),1fr)); gap:.47rem; }
 .object-button { min-width:0; }
-.app-grid, .board-grid, .compare-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; }
+.board-grid, .compare-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; }
 .board-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .board-lane { padding:.75rem; background:#151c26; border:1px solid var(--line); border-radius:.65rem; min-height:8rem; }
 .board-lane .panel { padding:.7rem; }
@@ -124,6 +124,121 @@ img { max-width: 100%; display: block; }
 .timeline { list-style: none; padding-left: 1rem; border-left: 1px solid var(--line); }
 .timeline li { margin-bottom: .95rem; }
 .timeline li p { margin: .2rem 0; }
+
+.workstation {
+  overflow: hidden;
+  border: 1px solid #536376;
+  border-radius: .8rem;
+  background: #111a23;
+  box-shadow: 0 1.1rem 3rem #0005;
+}
+.workstation-header, .workstation-taskbar {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .5rem .85rem;
+  background: #151e2a;
+}
+.workstation-header { border-bottom: 1px solid #344454; }
+.workstation-header h1 { margin: 0; font: 680 1rem/1.35 system-ui,sans-serif; }
+.workstation-header p { margin: 0 0 0 auto; color: var(--muted); font-size: .79rem; }
+.workstation-surface {
+  min-height: min(32rem,72vh);
+  padding: clamp(.65rem,2vw,1.35rem);
+  background: linear-gradient(115deg,#112030ed,#13263570 70%,#1a28316e),url('../assets/locations/desk.webp') center 53% / cover;
+}
+.workstation-taskbar { border-top: 1px solid #344454; flex-wrap: wrap; }
+.workstation-taskbar time { margin-left: auto; font-size: .82rem; font-variant-numeric: tabular-nums; color: var(--muted); }
+.workstation-taskbar button { font-size: .83rem; }
+.desktop-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(5.2rem,6.45rem));
+  gap: clamp(.3rem,1vw,.75rem);
+  align-content: start;
+}
+.desktop-icons .desktop-icon {
+  display: grid;
+  grid-template-rows: 2.8rem auto;
+  justify-items: center;
+  align-content: start;
+  gap: .45rem;
+  padding: .68rem .25rem;
+  border-color: transparent;
+  background: transparent;
+  color: #f0f3f6;
+  font-size: .81rem;
+  text-align: center;
+  text-shadow: 0 1px .2rem #000;
+}
+.desktop-icons .desktop-icon:hover { background: #3d59768c; border-color: #9ab5d28c; }
+.desktop-icon img { width: 2.8rem; filter: drop-shadow(0 .15rem .3rem #0006); }
+.desktop-window {
+  border-radius: .55rem;
+  background: #eef1f4;
+  color: #202c37;
+  overflow: hidden;
+  border: 1px solid #566a7e;
+  box-shadow: 0 .7rem 2rem #0008;
+}
+.desktop-window-bar {
+  display: flex;
+  gap: .5rem;
+  align-items: center;
+  padding: .14rem .5rem .14rem .85rem;
+  color: var(--ink);
+  background: #27394b;
+}
+.desktop-window-bar img { width: 1.15rem; }
+.desktop-window-bar h2 { margin: 0; font-size: .95rem; }
+.desktop-window-bar .window-close { margin-left: auto; min-width: 2.75rem; border: 0; background: transparent; padding: 0; text-align: center; font-size: 1.3rem; }
+.desktop-files { padding: .85rem; min-height: 15rem; }
+.desktop-files ul, .mail-list { list-style: none; padding: 0; margin: 0; }
+.desktop-files li { margin: .45rem 0; }
+.desktop-files li button { display:flex; gap: .6rem; align-items: center; padding-inline: .6rem; color:#202c37; background:#fff; border-color:#aab8c5; }
+.desktop-files li button:hover { color:#172f46; background:#dbe8f5; border-color:#69849d; }
+.desktop-files li img { width: 1.65rem; }
+.mail-client { display: grid; grid-template-columns: minmax(7.5rem,9rem) minmax(12rem,16rem) minmax(0,1fr); min-height: 25rem; }
+.mail-folders {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+  background: #dce5ed;
+  padding: .7rem .45rem;
+}
+.mail-folders button, .mail-list button { background: transparent; color: #243544; border-color: transparent; }
+.mail-folders button { font-size: .85rem; }
+.mail-folders button:hover, .mail-list button:hover { color: #14354e; background: #d4e4f2; border-color: #829eb9; }
+.mail-folders button[aria-current], .mail-list button[aria-current] { color: #173c60; background: #d2e3f2; border-color: #829eb9; }
+.mail-index { background: #eef2f6; border-right: 1px solid #c5d0da; min-width: 0; }
+.mail-index input[type=search] {
+  display: block;
+  width: calc(100% - 1rem);
+  margin: .5rem auto;
+  min-width: 0;
+  color: #263745;
+  border-color: #98aabc;
+  background: #fff;
+  font-size: .83rem;
+}
+.mail-list button { display: grid; gap: .22rem; width: 100%; padding: .6rem .65rem; border-radius: 0; border-top-color: #d3dce4; font-size: .84rem; }
+.mail-list-sender, .mail-list time { color: #4a5e70; font-size: .72rem; }
+.mail-reader { min-width: 0; padding: clamp(.85rem,2.4vw,1.6rem); background: #fcfdff; }
+.mail-reader .mail-back { display: none; }
+.mail-empty { color: #536677; font-size: .85rem; padding: .45rem; }
+.mail-message-header { padding-bottom: .65rem; margin-bottom: .55rem; border-bottom: 1px solid #d5dfe6; }
+.mail-message-header h3 { font-size: 1.16rem; }
+.mail-message-header p, .mail-message-header time { color: #4a5e70; font-size: .83rem; }
+.mail-message-header p { margin: .2rem 0; }
+.mail-thread + .mail-thread { margin-top: 1.25rem; }
+.mail-reader .mail-link { color: #1b5794; }
+.mail-reader .mail-link:hover { color: #163d68; }
+.mail-attachment { padding: .5rem .65rem; border: 1px solid #c3d4e2; border-radius: .35rem; background: #edf3fa; }
+.mail-evidence-actions { margin-top: 1rem; padding-top:.35rem; border-top: 1px solid #bccbd8; }
+.mail-evidence-actions .dialogue-line strong { color: #485e72; }
+.mail-evidence-actions .panel { color: var(--ink); }
+.mail-evidence-actions [role=status] { color: #325267; }
+.workstation :focus-visible { outline-color: #467fae; }
+.desktop-icons :focus-visible, .workstation-taskbar :focus-visible, .desktop-window-bar :focus-visible { outline-color: var(--amber); }
 
 dialog { color: var(--ink); background: #171e29; padding:0; border:1px solid #596778; border-radius:.75rem; width:min(92vw,53rem); max-height: min(90vh,60rem); }
 dialog::backdrop { background:#080b12ba; }
@@ -355,8 +470,12 @@ html[data-motion=on] .cover-content, html[data-motion=on] .finale { animation: e
   .cover-content { padding:1.1rem; }
   .post .actions { align-items: stretch; }
 }
-@media (max-width: 24rem) {
-  .app-grid { grid-template-columns:1fr; }
+@media (max-width: 43rem) {
+  .mail-client { display: block; min-height: 20rem; }
+  .mail-folders { flex-direction: row; border-bottom: 1px solid #c5d0da; }
+  .mail-index { border: 0; }
+  .mail-client.has-message .mail-index, .mail-client:not(.has-message) .mail-reader { display: none; }
+  .mail-reader .mail-back { display: inline-block; margin-bottom: .65rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   html[data-motion] *, html[data-motion] *::before, html[data-motion] *::after { animation:none; scroll-behavior:auto; }
